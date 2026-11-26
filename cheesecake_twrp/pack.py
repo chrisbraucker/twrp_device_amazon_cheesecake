@@ -15,11 +15,19 @@ def main() -> None:
     for name in ("images", "ramdisk", "graphics", "output"):
         parser.add_argument("--" + name, required=True, type=Path)
     parser.add_argument("--serial", required=True)
+    parser.add_argument("--fit-ramdisk-compression", choices=("none", "lzma"), default="none")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
 
     stock = Fit(verified(args.images / "boot.img", BOOT_SHA))
-    image = recovery(args.images, args.ramdisk, args.graphics, args.serial, args.output)
+    image = recovery(
+        args.images,
+        args.ramdisk,
+        args.graphics,
+        args.serial,
+        args.output,
+        args.fit_ramdisk_compression,
+    )
     sources = {
         "ota_sha256": OTA_SHA,
         "stock_boot_sha256": BOOT_SHA,
@@ -35,7 +43,7 @@ def main() -> None:
     manifest = {
         "format": 1,
         "product": "cheesecake",
-        "build": "NS65741/8149",
+        "build": "NS6575/8349",
         "candidate": True,
         "serial": args.serial,
         "image": image,

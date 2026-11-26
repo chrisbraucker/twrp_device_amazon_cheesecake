@@ -1,4 +1,4 @@
-"""Extract the pinned boot image from the local 8149 candidate OTA."""
+"""Extract the pinned boot image from the local 8349 candidate OTA."""
 
 import argparse
 from pathlib import Path
@@ -14,7 +14,7 @@ def prepare(work: Path, ota: Path) -> None:
     images.mkdir(exist_ok=True)
     extract(update=firmware(ota), wanted=("boot",), work=images)
     verified(images / "boot.img", BOOT_SHA)
-    print("8149 candidate boot image ready in", images)
+    print("8349 candidate boot image ready in", images)
 
 
 if __name__ == "__main__":

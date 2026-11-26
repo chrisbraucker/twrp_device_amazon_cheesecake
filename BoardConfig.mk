@@ -25,6 +25,7 @@ TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery/root/etc/recovery.fstab
 TW_THEME := portrait_mdpi
 TW_EXCLUDE_TWRPAPP := true
 TW_EXCLUDE_SUPERSU := true
+TW_EXCLUDE_PYTHON := true
 TW_NO_LEGACY_PROPS := true
 TW_INCLUDE_CRYPTO := false
 

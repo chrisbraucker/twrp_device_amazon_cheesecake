@@ -13,7 +13,7 @@ from cheesecake_twrp.fit import Fit
 ASSETS = Path(__file__).resolve().parent / "assets"
 RECOVERY_CONFIG = "cheesecake-pvt-recovery"
 CANDIDATE_BOOT_LIMIT = 13_676_544
-BOOT_SHA = "13d2b9f071e77f70360d96de030e780c46606e908d08a66502215c1c82cb5e64"
+BOOT_SHA = "f58b26e7625c2302f120ec6c0f00bc6823cc5a29392bd6ef3bf611122881b8fd"
 
 
 def rebuild(fit: Fit, edits: list[tuple[int, int, bytes]]) -> bytes:
@@ -31,13 +31,25 @@ def rebuild(fit: Fit, edits: list[tuple[int, int, bytes]]) -> bytes:
     return bytes(header) + structure + fit.data[fit.st : fit.total]
 
 
-def recovery(images: Path, ramdisk: Path, graphics: Path, serial: str, output: Path) -> dict:
+def recovery(
+    images: Path,
+    ramdisk: Path,
+    graphics: Path,
+    serial: str,
+    output: Path,
+    fit_ramdisk_compression: str = "none",
+) -> dict:
     require(re.fullmatch(r"[A-Za-z0-9_-]{4,64}", serial) is not None, "Invalid USB serial")
+    require(fit_ramdisk_compression in {"none", "lzma"}, "Unsupported FIT ramdisk compression")
     require(output.is_dir() and not output.is_symlink(), "Output must be a new directory")
     require(not any(output.iterdir()), "Output directory must be empty")
     require(ramdisk.is_file() and not ramdisk.is_symlink(), "Ramdisk must be a regular file")
     require(graphics.is_file() and not graphics.is_symlink(), "Graphics library must be a regular file")
     stock = Fit(verified(images / "boot.img", BOOT_SHA))
+    require(
+        stock.prop("/images/ramdisk-1", "compression") == b"none\0",
+        "Unexpected stock ramdisk compression",
+    )
     entries = read_cpio(gzip.decompress(ramdisk.read_bytes()))
     library = graphics.read_bytes()
     require(len({name for name, _, _ in entries}) == len(entries), "TWRP ramdisk has duplicate paths")
@@ -89,12 +101,14 @@ def recovery(images: Path, ramdisk: Path, graphics: Path, serial: str, output: P
     changed = []
     for name, header, original_data in entries:
         data = original_data
-        if name == "sbin/libclang_rt.ubsan_standalone-arm-android.so":
+        if name in {
+            "sbin/libclang_rt.ubsan_standalone-arm-android.so",
+            "sbin/python",
+            "sbin/python3",
+        } or name == "etc/python" or name.startswith("etc/python/"):
             continue
         if name == "init.recovery.usb.rc":
             data = (ASSETS / "usb.rc").read_bytes().replace(b"@SERIAL@", serial.encode())
-        elif name == "init.recovery.mt8519.rc":
-            data = b"\n"
         elif name == "prop.default":
             data += b"\nro.adb.secure=0\nro.twrp.headless=1\n"
         elif name == "sbin/libminuitwrp.so":
@@ -117,7 +131,7 @@ def recovery(images: Path, ramdisk: Path, graphics: Path, serial: str, output: P
     edits = []
     for node, prop, value in [
         ("/images/ramdisk-1", "data", compressed),
-        ("/images/ramdisk-1", "compression", b"lzma\0"),
+        ("/images/ramdisk-1", "compression", (fit_ramdisk_compression + "\0").encode()),
         ("/images/ramdisk-1/hash-1", "value", hashlib.sha256(compressed).digest()),
         ("/configurations", "default", (RECOVERY_CONFIG + "\0").encode()),
     ]:
@@ -125,7 +139,7 @@ def recovery(images: Path, ramdisk: Path, graphics: Path, serial: str, output: P
         edits.append((start, end, replacement))
     built = rebuild(stock, edits)
     built += b"\0" * (-len(built) % 4096)
-    require(len(built) <= CANDIDATE_BOOT_LIMIT, "Recovery exceeds the 8149 OTA boot-image bound")
+    require(len(built) <= CANDIDATE_BOOT_LIMIT, "Recovery exceeds the measured boot-slot capacity")
     final = Fit(built)
     for node in signatures:
         require(
@@ -133,6 +147,7 @@ def recovery(images: Path, ramdisk: Path, graphics: Path, serial: str, output: P
             "Boot signature stream changed: " + node,
         )
     require(final.prop("/configurations", "default") == (RECOVERY_CONFIG + "\0").encode(), "Recovery is not the default FIT configuration")
+    require(final.prop("/images/ramdisk-1", "compression") == (fit_ramdisk_compression + "\0").encode(), "Recovery ramdisk FIT compression differs")
     require(final.prop("/images/ramdisk-1", "data") == compressed, "Recovery ramdisk changed during FIT rebuild")
     require(
         final.prop("/images/ramdisk-1/hash-1", "value") == hashlib.sha256(compressed).digest(),
@@ -144,6 +159,7 @@ def recovery(images: Path, ramdisk: Path, graphics: Path, serial: str, output: P
         "name": image.name,
         "size": len(built),
         "sha256": sha(built),
+        "ramdisk_compression": fit_ramdisk_compression,
     }
 
 

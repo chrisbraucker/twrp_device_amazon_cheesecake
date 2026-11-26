@@ -11,10 +11,8 @@ read_file() {
 }
 
 printf 'CHEESECAKE_READ_ONLY_INVENTORY=1\n'
-for property in ro.product.device ro.build.fingerprint ro.twrp.version; do
-    printf '\n--- %s ---\n' "$property"
-    getprop "$property"
-done
+printf '\n--- properties ---\n'
+getprop
 
 id
 for path in /proc/cmdline /proc/mtd /proc/partitions /proc/mounts /proc/filesystems; do

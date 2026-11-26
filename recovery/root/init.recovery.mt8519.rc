@@ -1,1 +1,1 @@
-# Runtime MT8519 USB-controller writes are omitted until Cheesecake behavior is verified.
+# USB controller setup is in init.recovery.usb.rc, which recovery init imports unconditionally.

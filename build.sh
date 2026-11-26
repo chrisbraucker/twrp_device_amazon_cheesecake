@@ -3,7 +3,7 @@ set -eo pipefail
 ROOT=$(cd "$(dirname "$0")" && pwd)
 : "${TWRP_TREE:=$ROOT/work/twrp}"
 : "${JOBS:=4}"
-: "${STOCK_IMAGES:?Set STOCK_IMAGES to the extracted 8149 images directory}"
+: "${STOCK_IMAGES:?Set STOCK_IMAGES to the extracted 8349 images directory}"
 if [ ! -x /usr/bin/python ]; then
  echo "Install python-is-python3; pinned compiler wrappers require /usr/bin/python." >&2
  exit 1
