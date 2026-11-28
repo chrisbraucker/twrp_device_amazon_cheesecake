@@ -2,10 +2,9 @@
 
 This repository builds a headless TWRP ramdisk and packages it as an offline recovery candidate for the Echo Dot (5th Generation) with clock, codename **Cheesecake**.
 
-The recovery candidate uses the locally pinned Fire OS NS6575/8349 OTA because the exact installed 0013222531716 OTA has not been found.
-
-The 8349 kernel and stock ramdisk differ from 8149, while the DVT device tree is identical.
-That makes the artifact suitable for static review only; it does not establish boot compatibility with the test unit.
+The 8349 recovery FIT has booted into TWRP 3.7.0_9-0 on one Cheesecake unit through an A-side Volume Up hook.
+ADB confirmed root, `ro.boot.slot_suffix=_b`, and a RAM-backed recovery with no persistent filesystems mounted.
+This is a single-unit recovery result, not a general firmware compatibility claim or a Hassmic port.
 
 The repository follows the source-sync and FIT packaging layout of `twrp_device_amazon_cannoli`, with Cheesecake-specific product names, boot hashes, configuration, and no writable partition mounts.
 
@@ -85,12 +84,17 @@ Host-native Firebreak loaded it through D7/D5 on 2026-11-26 and returned the exp
 
 ## Current limits
 
-The 8349 candidate is not proven compatible with the installed 0013222531716 firmware.
+The exact stock firmware installed on the test unit is unknown, and the recovery boot has not been repeated.
+Ordinary A boot with the v7 A-side loader and recovery support on other Cheesecake units remain unverified.
 
 Fastboot reported both `boot_a` and `boot_b` as `0xD0B000` bytes on the test unit; other Cheesecake units need their own capacity readback.
 
-The target's UBI layout, mount names, recovery USB gadget behavior, and boot acceptance remain unverified, so the recovery fstab intentionally defines no mount targets.
-The new 8349 candidate has not been booted or flashed on the device.
+The recovered logical UBI layout and mounted filesystems were inspected on the test unit, and the recovery fstab intentionally defines no persistent mount targets.
+There is no persistent installer in this repository.
+
+## Earlier candidate attempts
+
+The following entries record unsuccessful RAM-boot candidates tested before the A-side recovery hook reached TWRP.
 
 The first ConfigFS candidate with the read-only inventory helper is at `work/recovery-candidate-inventory/recovery.img`, measures 13,123,584 bytes, and has SHA-256 `068233e8c2a9b8f379ce5717aba56f7d9de9cf97391a41bcfeb1acc4de1cf853`.
 Fastboot accepted its RAM boot request, but no recovery ADB device appeared during a 25-second wait.
